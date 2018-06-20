@@ -120,3 +120,14 @@ Consumer consumer = new DefaultConsumer(channel) {
 channel.basicConsume(QUEUE_NAME, true, consumer);
 
 
+遇到的问题总结：
+1、端口问题：在网页中连接需要用到15672端口，在程序中要用5672，并且在官方文档中加入以下三句代码用来设置端口和用户名。
+        factory.setPort(5672);
+        factory.setUsername("admin");
+        factory.setPassword("admin");
+2、权限问题，设置好第一步后，再次连接会发现继续报错：
+Caused by: com.rabbitmq.client.ShutdownSignalException: connection error; protocol method: #method<connection.close>(reply-code=530, reply-text=NOT_ALLOWED - access to vhost '/' refused for user 'admin', class-id=10, method-id=40)
+这是因为用户没有读写权限。需要加入权限
+首先查看用户权限：sudo rabbitmqctl list_users列出所有用户。
+其次对想要修改权限的用户执行:sudo rabbitmqctl set_permissions -p / 用户 '.*' '.*' '.*'
+再次运行例程就OK了
