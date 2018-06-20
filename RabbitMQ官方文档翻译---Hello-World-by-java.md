@@ -89,6 +89,7 @@ import com.rabbitmq.client.Consumer;
 import com.rabbitmq.client.DefaultConsumer;
 附加的DefaultConsumer是一个实现Consumer接口的类，我们将使用它来缓存由服务器推送给我们的消息。
 设置与发布者相同; 我们打开一个Connection和一个Channel，并声明我们将要使用的队列。 请注意，这与Sender发布到的队列相匹配。
+
 public class Recv {
   private final static String QUEUE_NAME = "hello";
 
@@ -106,8 +107,10 @@ public class Recv {
     ...
     }
 }
+
 请注意，我们也在这里声明队列。 因为我们可能会在发布者之前启动消费者，所以我们希望在我们尝试使用消息之前确保队列已存在。
 我们即将告诉服务器将队列中的消息传递给我们。 由于它会异步推送消息，因此我们以对象的形式提供回调，这将缓冲消息，直到我们准备好使用它们。 这是一个DefaultConsumer子类的作用。
+
 Consumer consumer = new DefaultConsumer(channel) {
   @Override
   public void handleDelivery(String consumerTag, Envelope envelope,
@@ -122,12 +125,20 @@ channel.basicConsume(QUEUE_NAME, true, consumer);
 
 遇到的问题总结：
 1、端口问题：在网页中连接需要用到15672端口，在程序中要用5672，并且在官方文档中加入以下三句代码用来设置端口和用户名。
+
         factory.setPort(5672);
         factory.setUsername("admin");
         factory.setPassword("admin");
+
 2、权限问题，设置好第一步后，再次连接会发现继续报错：
+
 Caused by: com.rabbitmq.client.ShutdownSignalException: connection error; protocol method: #method<connection.close>(reply-code=530, reply-text=NOT_ALLOWED - access to vhost '/' refused for user 'admin', class-id=10, method-id=40)
+
 这是因为用户没有读写权限。需要加入权限
+
 首先查看用户权限：sudo rabbitmqctl list_users列出所有用户。
+
 其次对想要修改权限的用户执行:sudo rabbitmqctl set_permissions -p / 用户 '.*' '.*' '.*'
+
 再次运行例程就OK了
+
