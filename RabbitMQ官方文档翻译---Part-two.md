@@ -155,8 +155,37 @@ channel.basicConsume(TASK_QUEUE_NAME, autoAck, consumer);
 
 使用这段代码，我们可以确定，即使在处理消息时使用CTRL + C来杀死一个工作者，也不会丢失任何东西。 工人死后不久，所有未确认的消息将被重新发送。
 
+**_如果CTRL+C杀死一个工作者，那么它处理过的所有任务都会被重新分发，哪怕是已经成功处理过的任务。 add by gy_**
+
 确认必须在收到的传递的相同频道上发送。 试图确认使用不同的通道会导致通道级协议异常。 有关确认信息，请参阅文档指南以了解更多信息。
 
+# 忘记确认
+错过basicAck是一个常见的错误。 这是一个很容易的错误，但后果是严重的。 当你的客户退出时（这可能看起来像随机的重新传送），消息将被重新传递，但是RabbitMQ会吃掉越来越多的内存，因为它不能释放任何unacked的消息。
 
+# Message durability(消息持久性）
+我们已经学会了如何确保即使消费者死亡，任务也不会丢失。 但是如果RabbitMQ服务器停止，我们的任务仍然会丢失。
 
+当RabbitMQ退出或崩溃时，它会忘记队列和消息，除非您告诉它不要。 需要做两件事来确保消息不会丢失：我们需要将队列和消息标记为持久。
 
+首先，我们需要确保RabbitMQ永远不会失去我们的队列。 为了做到这一点，我们需要宣布它是持久的：
+
+boolean durable = true;
+channel.queueDeclare("hello", durable, false, false, null);
+
+虽然这个命令本身是正确的，但它在我们目前的设置中不起作用。 那是因为我们已经定义了一个名为hello的队列，这个队列并不耐用。 RabbitMQ不允许您使用不同的参数重新定义现有的队列，并会向任何试图执行该操作的程序返回错误。 但是有一个快速的解决方法 - 让我们声明一个具有不同名称的队列，例如task_queue：
+
+boolean durable = true;
+channel.queueDeclare("task_queue", durable, false, false, null);
+
+该queueDeclare更改需要应用于生产者和消费者代码。
+
+此时我们确信，即使RabbitMQ重新启动，task_queue队列也不会丢失。 现在我们需要将消息标记为持久 - 将MessageProperties（实现BasicProperties）设置为值PERSISTENT_TEXT_PLAIN。
+
+import com.rabbitmq.client.MessageProperties;
+
+channel.basicPublish("", "task_queue",
+            MessageProperties.PERSISTENT_TEXT_PLAIN,
+            message.getBytes());
+
+关于消息持久性的说明
+将邮件标记为永久邮件并不能完全保证邮件不会丢失。 尽管它告诉RabbitMQ将消息保存到磁盘，但RabbitMQ接收到消息并且尚未保存消息时仍有一段时间窗口。 此外，RabbitMQ不会为每条消息执行fsync（2） - 它可能只是保存到缓存中，并没有真正写入磁盘。 持久性保证不强，但对我们简单的任务队列来说已经足够了。 如果您需要更强大的保证，那么您可以使用Publisher确认。
