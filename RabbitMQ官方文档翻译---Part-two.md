@@ -77,28 +77,45 @@ private static void doWork(String task) throws InterruptedException {
 在第三个我们将发布新的任务。 一旦你运行了消费者们，你可以发布几条消息：
 
  shell 3
+
 java -cp $CP NewTask
+
  => First message.
+
 java -cp $CP NewTask
+
  => Second message..
+
 java -cp $CP NewTask
+
  => Third message...
+
 java -cp $CP NewTask
+
  => Fourth message....
+
 java -cp $CP NewTask
+
  => Fifth message.....
 
 让我们看看交付给我们Worker的东西：
 
 java -cp $CP Worker
+
  => [*] Waiting for messages. To exit press CTRL+C
+
  => [x] Received 'First message.'
+
  => [x] Received 'Third message...'
+
  => [x] Received 'Fifth message.....'
 
 java -cp $CP Worker
+
  => [*] Waiting for messages. To exit press CTRL+C
+
  => [x] Received 'Second message..'
+
  => [x] Received 'Fourth message....'
 
 默认情况下，RabbitMQ将按顺序将每条消息发送给下一个使用者。 平均而言，每个消费者将获得相同数量的消息。 这种分配消息的方式称为循环法。 尝试与三名或更多的工人。
